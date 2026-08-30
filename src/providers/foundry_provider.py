@@ -2,14 +2,14 @@ from src.providers.base import Provider
 
 
 class FoundryProvider(Provider):
-    """Gerçek Microsoft Foundry Local runtime'ı üzerinden embedding ve chat
-    sağlar. `foundry` servisinin makinede kurulu ve çalışır durumda olması
-    gerekir (bkz. README "Gerçek Foundry Local ile çalıştırma").
+    """Provides embedding and chat via the real Microsoft Foundry Local
+    runtime. The `foundry` service must be installed and running on the
+    machine (see README "Running with real Foundry Local").
 
-    Foundry Local, OpenAI-uyumlu bir yerel HTTP endpoint sunar; burada
-    resmi SDK'nın (`foundry-local-sdk`) FoundryLocalManager sınıfı ile bu
-    endpoint'i bulup `openai` istemcisiyle konuşuyoruz — Microsoft'un
-    "Build a RAG application" tutorial'ındaki desenin aynısı.
+    Foundry Local exposes an OpenAI-compatible local HTTP endpoint; here we
+    use the official SDK's (`foundry-local-sdk`) FoundryLocalManager class to
+    locate that endpoint and talk to it with the `openai` client — the same
+    pattern used in Microsoft's "Build a RAG application" tutorial.
     """
 
     def __init__(self, embedding_model: str, chat_model: str):

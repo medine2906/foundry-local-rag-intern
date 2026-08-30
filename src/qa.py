@@ -7,13 +7,13 @@ def _build_context_block(chunks: list) -> str:
 
 
 def build_user_message(chunks: list, question: str) -> str:
-    return f"BAĞLAM:\n{_build_context_block(chunks)}\n\nSORU:\n{question}"
+    return f"CONTEXT:\n{_build_context_block(chunks)}\n\nQUESTION:\n{question}"
 
 
 def answer_query(question: str, provider, k: int = None, db_path: str = None) -> dict:
-    """Retrieval + augment + generate: soruyu retrieval ile ilgili parçalara
-    bağlar, sistem promptuyla birlikte modele gönderir, cevabı ve kullanılan
-    kaynakları döner."""
+    """Retrieve + augment + generate: links the question to the most
+    relevant chunks via retrieval, sends them to the model along with the
+    system prompt, and returns the answer plus the sources used."""
     chunks = get_top_chunks(question, provider, k=k, db_path=db_path)
     user_message = build_user_message(chunks, question)
     answer = provider.chat(config.SYSTEM_PROMPT, user_message)

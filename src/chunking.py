@@ -2,9 +2,9 @@ from src import config
 
 
 def split_into_chunks(text: str, min_chars: int = None) -> list:
-    """Belgeyi paragraf/başlık sınırlarına göre parçalara böler, ardından
-    çok kısa parçaları birbirine ekleyerek en az `min_chars` karakterlik
-    parçalar oluşturur (RAG için ~1-3 paragraflık parça hedeflenir)."""
+    """Splits a document into chunks along paragraph/heading boundaries, then
+    merges chunks that are too short so each chunk has at least `min_chars`
+    characters (RAG typically targets ~1-3 paragraphs per chunk)."""
     min_chars = min_chars if min_chars is not None else config.CHUNK_MIN_CHARS
 
     paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]

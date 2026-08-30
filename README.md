@@ -1,39 +1,38 @@
-# Foundry Local RAG — Yerel Q&A Asistanı
+# Foundry Local RAG — Local Q&A Assistant
 
-Microsoft Foundry Local üzerinde çalışan, tamamen **offline** bir RAG
-(Retrieval-Augmented Generation) belge Q&A asistanı. Küçük bir belge
-kümesinden (`data/docs/`) soru cevaplar; internet bağlantısına ihtiyaç
-duymaz.
+A fully **offline** RAG (Retrieval-Augmented Generation) document Q&A
+assistant running on Microsoft Foundry Local. Answers questions from a
+small document collection (`data/docs/`); no internet connection needed.
 
-Referans: [Building Your First Local RAG Application with Foundry Local](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/building-your-first-local-rag-application-with-foundry-local/4501968)
+Reference: [Building Your First Local RAG Application with Foundry Local](https://techcommunity.microsoft.com/blog/azuredevcommunityblog/building-your-first-local-rag-application-with-foundry-local/4501968)
 
-## Mimari
+## Architecture
 
 ```
-Soru → embed → SQLite'ta kosinüs benzerliğiyle en alakalı parçaları bul (retrieval)
-     → bulunan bağlam + soru, sistem promptuyla birlikte yerel LLM'e gönderilir (augment)
-     → model cevabı üretir, bağlam dışına çıkmaz, bilmiyorsa "bilmiyorum" der (generate)
+Question -> embed -> find the most relevant chunks in SQLite via cosine similarity (retrieval)
+         -> the found context + question, together with the system prompt, are sent to the local LLM (augment)
+         -> the model generates an answer, stays within the context, and says "I don't know" if it can't answer (generate)
 ```
 
-- `src/chunking.py` — belgeleri paragraf bazlı parçalara böler
-- `src/db.py` — SQLite şeması: parça metni + embedding (JSON)
-- `src/ingest.py` — `data/docs/*.md` dosyalarını okur, chunk'lar, embed eder, DB'ye yazar
-- `src/retrieval.py` — sorguyu embed eder, kosinüs benzerliğiyle top-k parça döner
-- `src/qa.py` — retrieval + prompt oluşturma + model çağrısı
-- `src/cli.py` — konsoldan soru-cevap döngüsü
-- `src/providers/` — embedding/chat sağlayan **Provider** soyutlaması (aşağıya bakın)
+- `src/chunking.py` — splits documents into paragraph-based chunks
+- `src/db.py` — SQLite schema: chunk text + embedding (JSON)
+- `src/ingest.py` — reads `data/docs/*.md`, chunks and embeds them, writes to the DB
+- `src/retrieval.py` — embeds the query, returns the top-k chunks by cosine similarity
+- `src/qa.py` — retrieval + prompt construction + model call
+- `src/cli.py` — console question-and-answer loop
+- `src/providers/` — the **Provider** abstraction for embedding/chat (see below)
 
-### Provider soyutlaması
+### Provider abstraction
 
-`RAG_PROVIDER` ortam değişkeniyle iki sağlayıcı arasında seçim yapılır:
+The `RAG_PROVIDER` environment variable selects between two providers:
 
-- **`foundry`** (varsayılan): gerçek Foundry Local runtime'ı üzerinden
-  çalışır. Üretim/gerçek kullanım modu.
-- **`mock`**: Foundry Local runtime'ı kurulu olmadan pipeline'ı uçtan uca
-  test etmek için deterministik, kural tabanlı bir sağlayıcı. Gerçek bir
-  dil modeli değildir — sadece geliştirme/CI amaçlıdır.
+- **`foundry`** (default): runs against the real Foundry Local runtime.
+  This is the production/real-use mode.
+- **`mock`**: a deterministic, rule-based provider for testing the
+  pipeline end-to-end without a Foundry Local runtime installed. Not a
+  real language model — for development/CI use only.
 
-## Kurulum
+## Setup
 
 ```bash
 python -m venv .venv
@@ -41,63 +40,62 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-## Gerçek Foundry Local ile çalıştırma
+## Running with real Foundry Local
 
-Foundry Local runtime'ı Windows ve macOS'ta resmi olarak desteklenir.
+The Foundry Local runtime is officially supported on Windows and macOS.
 
-1. Foundry Local'i kurun (resmi talimatlar):
+1. Install Foundry Local (official instructions):
    [Get started with Foundry Local](https://learn.microsoft.com/azure/ai-foundry/foundry-local/get-started)
-2. `pip install -r requirements.txt` ile `foundry-local-sdk` ve `openai`
-   paketlerinin kurulduğundan emin olun.
-3. Modelleri belirtin (isteğe bağlı, varsayılanlar zaten uygundur):
+2. Make sure `pip install -r requirements.txt` installed `foundry-local-sdk`
+   and `openai`.
+3. Set the models (optional, the defaults already work):
    ```bash
    export RAG_EMBEDDING_MODEL=qwen3-embedding-0.6b
    export RAG_CHAT_MODEL=phi-3.5-mini
    ```
-4. Belgeleri işleyin (ingestion):
+4. Process the documents (ingestion):
    ```bash
    RAG_PROVIDER=foundry python -m src.ingest
    ```
-5. Asistanla konuşun:
+5. Talk to the assistant:
    ```bash
    RAG_PROVIDER=foundry python -m src.cli
    ```
 
-`FoundryLocalManager`, modeli ilk çağrıda otomatik indirir; internet
-bağlantısı yalnızca bu tek seferlik indirme için gereklidir, sonrasında
-tüm inference cihaz üzerinde ve offline çalışır.
+`FoundryLocalManager` automatically downloads the model on first use; an
+internet connection is only needed for that one-time download —
+afterward all inference runs on-device and offline.
 
-## Mock provider ile hızlı deneme (runtime gerektirmez)
+## Quick trial with the mock provider (no runtime required)
 
-Foundry Local kurulu değilken de pipeline'ı uçtan uca deneyebilirsiniz:
+You can also try the pipeline end-to-end without Foundry Local installed:
 
 ```bash
 RAG_PROVIDER=mock python -m src.ingest
 RAG_PROVIDER=mock python -m src.cli
 ```
 
-## Testler
+## Tests
 
 ```bash
 pytest tests/
 ```
 
-## Kendi belgelerinizi eklemek
+## Adding your own documents
 
-`data/docs/` altına `.md` dosyaları ekleyip tekrar ingestion çalıştırmanız
-yeterlidir:
+Just add `.md` files under `data/docs/` and re-run ingestion:
 
 ```bash
 python -m src.ingest
 ```
 
-## Ortam değişkenleri
+## Environment variables
 
-| Değişken | Varsayılan | Açıklama |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `RAG_PROVIDER` | `foundry` | `foundry` veya `mock` |
-| `RAG_EMBEDDING_MODEL` | `qwen3-embedding-0.6b` | Foundry Local embedding modeli |
-| `RAG_CHAT_MODEL` | `phi-3.5-mini` | Foundry Local chat modeli |
-| `RAG_DB_PATH` | `data/rag.db` | SQLite dosya yolu |
-| `RAG_DOCS_DIR` | `data/docs` | Kaynak belgelerin klasörü |
-| `RAG_TOP_K` | `3` | Retrieval'da dönecek parça sayısı |
+| `RAG_PROVIDER` | `foundry` | `foundry` or `mock` |
+| `RAG_EMBEDDING_MODEL` | `qwen3-embedding-0.6b` | Foundry Local embedding model |
+| `RAG_CHAT_MODEL` | `phi-3.5-mini` | Foundry Local chat model |
+| `RAG_DB_PATH` | `data/rag.db` | SQLite file path |
+| `RAG_DOCS_DIR` | `data/docs` | Folder of source documents |
+| `RAG_TOP_K` | `3` | Number of chunks returned by retrieval |

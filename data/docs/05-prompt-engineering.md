@@ -1,18 +1,17 @@
-# Prompt Engineering (Q&A için Temel Teknikler)
+# Prompt Engineering (Basic Techniques for Q&A)
 
-Sadece ilgili belgeyi bulmak yeterli değildir; bu bilgiyi modele nasıl
-sunduğunuz da cevabın kalitesini belirler. Chat Completion API'lerinde iki
-temel rol vardır: sistem mesajı (system message) modele nasıl davranması
-gerektiğini anlatır, kullanıcı mesajı (user message) ise asıl soruyu
-içerir.
+Finding the right document isn't enough on its own — how you present that
+information to the model also determines the quality of the answer.
+Chat Completion APIs have two basic roles: the system message tells the
+model how to behave, while the user message carries the actual question.
 
-Q&A asistanları için önerilen temel kurallar şunlardır:
+Recommended ground rules for Q&A assistants:
 
-- Modele yalnızca verilen bağlamdan (context) yararlanması söylenmelidir.
-- Bağlamda cevap yoksa modelin uydurmak yerine açıkça "bilmiyorum"
-  demesi istenmelidir.
-- Mümkünse cevapta hangi kaynaktan (belge adından) yararlanıldığı
-  belirtilmelidir; bu, kullanıcının cevabı doğrulamasını kolaylaştırır.
+- Tell the model to rely only on the given context.
+- If the answer isn't in the context, the model should explicitly say "I
+  don't know" instead of making something up.
+- Where possible, the answer should state which source (document name) it
+  used; this makes it easier for the user to verify the answer.
 
-Bu kurallar, sistem promptunun içine net talimatlar olarak yazılarak
-uygulanır.
+These rules are applied by writing them as clear instructions inside the
+system prompt.

@@ -14,9 +14,9 @@ TOP_K = int(os.environ.get("RAG_TOP_K", "3"))
 CHUNK_MIN_CHARS = 200
 
 SYSTEM_PROMPT = (
-    "Sen sadece sana verilen bağlamdan yararlanarak soruları cevaplayan bir "
-    "asistansın. Yalnızca aşağıdaki BAĞLAM içindeki bilgileri kullan, bağlamın "
-    "dışına çıkma. Cevabı bağlamda bulamıyorsan uydurma; açıkça 'Bu konuda "
-    "elimdeki belgelerde bilgi bulamadım.' de. Cevabında hangi kaynaktan "
-    "yararlandığını (belge adını) belirt."
+    "You are an assistant that answers questions using only the context "
+    "provided to you. Use only the information in the CONTEXT below, do not "
+    "go beyond it. If you cannot find the answer in the context, do not make "
+    "it up; explicitly say 'I could not find information about this in my "
+    "documents.' State which source (document name) you used in your answer."
 )

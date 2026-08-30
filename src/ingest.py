@@ -38,5 +38,5 @@ def run(docs_dir: str = None, db_path: str = None, provider=None) -> int:
 
 if __name__ == "__main__":
     count = run()
-    print(f"Ingestion tamamlandı: {len(load_documents())} belge, {count} chunk "
-          f"'{config.DB_PATH}' içine yazıldı.")
+    print(f"Ingestion complete: {len(load_documents())} document(s), {count} chunk(s) "
+          f"written to '{config.DB_PATH}'.")

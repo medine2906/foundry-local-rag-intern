@@ -3,7 +3,7 @@ import zlib
 
 from src.providers.base import Provider
 
-_WORD_RE = re.compile(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9]+")
+_WORD_RE = re.compile(r"[a-zA-Z0-9]+")
 _EMBED_DIM = 256
 
 
@@ -12,11 +12,11 @@ def _tokenize(text: str) -> set:
 
 
 def _hash_embed(text: str) -> list:
-    """Basit, deterministik "hashing trick" embedding'i: gerçek bir model
-    olmadan da anlamsal olarak *benzer kelimeleri paylaşan* metinlerin
-    birbirine yakın vektörler üretmesini sağlar. zlib.crc32 kullanılır
-    (Python'un dahili `hash()`'i process başına rastgele tuzlandığından,
-    ayrı süreçlerde çalışan ingest/cli arasında tutarsız sonuç verirdi)."""
+    """A simple, deterministic "hashing trick" embedding: without a real
+    model, it still produces vectors that are close together for texts that
+    share similar words. Uses zlib.crc32 (Python's built-in `hash()` is
+    salted per process, which would give inconsistent results between the
+    separate ingest/cli processes)."""
     vector = [0.0] * _EMBED_DIM
     for word in _tokenize(text):
         idx = zlib.crc32(word.encode("utf-8")) % _EMBED_DIM
@@ -28,11 +28,12 @@ def _hash_embed(text: str) -> list:
 
 
 class MockProvider(Provider):
-    """Foundry Local runtime'ı olmadan RAG pipeline'ını uçtan uca test etmek
-    için deterministik, kural tabanlı bir sağlayıcı. Gerçek bir LLM DEĞİLDİR:
-    `chat()`, qa.py'nin ürettiği "BAĞLAM: ... SORU: ..." formatındaki mesajı
-    ayrıştırır ve bağlam içinden soruyla en çok kelime paylaşan cümleyi
-    döner; bağlam boşsa ya da örtüşme yoksa "bilmiyorum" fallback'ini verir.
+    """A deterministic, rule-based provider for testing the RAG pipeline
+    end-to-end without a Foundry Local runtime. It is NOT a real LLM:
+    `chat()` parses the "CONTEXT: ... QUESTION: ..." formatted message
+    produced by qa.py and returns the sentence from the context that shares
+    the most words with the question; if the context is empty or there is
+    no overlap, it returns the "I don't know" fallback.
     """
 
     def embed(self, texts: list) -> list:
@@ -41,7 +42,7 @@ class MockProvider(Provider):
     def chat(self, system: str, user: str) -> str:
         context, question = self._parse(user)
         if not context.strip():
-            return "Bu konuda elimdeki belgelerde bilgi bulamadım."
+            return "I could not find information about this in my documents."
 
         question_words = _tokenize(question)
         best_sentence, best_source, best_score = None, None, 0
@@ -61,11 +62,11 @@ class MockProvider(Provider):
                     best_sentence, best_source, best_score = sentence, source, score
 
         if not best_sentence:
-            return "Bu konuda elimdeki belgelerde bilgi bulamadım."
-        return f"{best_sentence} (Kaynak: {best_source})"
+            return "I could not find information about this in my documents."
+        return f"{best_sentence} (Source: {best_source})"
 
     @staticmethod
     def _parse(user: str):
-        context_part, _, question = user.partition("SORU:")
-        context = context_part.partition("BAĞLAM:")[2] if "BAĞLAM:" in context_part else ""
+        context_part, _, question = user.partition("QUESTION:")
+        context = context_part.partition("CONTEXT:")[2] if "CONTEXT:" in context_part else ""
         return context.strip(), question.strip()

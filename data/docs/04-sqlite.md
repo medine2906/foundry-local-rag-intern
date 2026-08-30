@@ -1,15 +1,14 @@
-# SQLite ile Yerel Veri Saklama
+# Local Storage with SQLite
 
-SQLite, sunucu gerektirmeyen, tek bir dosyadan oluşan, kendi kendine
-yeten bir SQL veritabanı motorudur ve dünyada en yaygın kullanılan
-veritabanı motorudur.
+SQLite is a serverless, self-contained SQL database engine stored in a
+single file, and it is the most widely deployed database engine in the
+world.
 
-Avantajları: ayrı bir sunucu süreci gerektirmemesi, platformlar arası
-uyumluluğu ve basit entegrasyonu sayesinde yerel veri saklama için
-idealdir.
+Its advantages — no separate server process, cross-platform support, and
+simple integration — make it ideal for local data storage.
 
-Bu projede SQLite, belge parçalarının metnini ve bu parçalara ait
-embedding vektörlerini saklamak için kullanılır: her satır bir kaynak
-belge adı, metin parçası ve JSON olarak serileştirilmiş embedding vektörü
-içerir. Retrieval sırasında bu tablo tamamen okunup sorgu vektörüyle
-karşılaştırılır.
+In this project, SQLite is used to store the text of document chunks
+along with their embedding vectors: each row holds a source document
+name, a text chunk, and its embedding vector serialized as JSON. During
+retrieval, this table is read in full and compared against the query
+vector.

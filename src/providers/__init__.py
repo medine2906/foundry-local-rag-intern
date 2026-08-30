@@ -18,4 +18,4 @@ def get_provider(name: str = None) -> Provider:
             chat_model=config.CHAT_MODEL,
         )
 
-    raise ValueError(f"Bilinmeyen RAG_PROVIDER: {name!r} (foundry|mock)")
+    raise ValueError(f"Unknown RAG_PROVIDER: {name!r} (foundry|mock)")

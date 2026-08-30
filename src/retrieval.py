@@ -12,9 +12,9 @@ def cosine_similarity(a: list, b: list) -> float:
 
 
 def get_top_chunks(query: str, provider, k: int = None, db_path: str = None) -> list:
-    """Sorguyu embed eder, DB'deki tüm parçalarla kosinüs benzerliğini
-    hesaplar ve en alakalı k parçayı döner. Küçük veri setleri için
-    brute-force yeterlidir (dokümandaki tasarımla tutarlı)."""
+    """Embeds the query, computes cosine similarity against every chunk in
+    the DB, and returns the top k most relevant chunks. Brute-force is fine
+    for small datasets (consistent with the design in the source document)."""
     k = k if k is not None else config.TOP_K
 
     chunks = db.fetch_all_chunks(db_path)

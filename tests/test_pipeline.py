@@ -9,20 +9,20 @@ from src.providers.mock_provider import MockProvider
 
 DOCS = {
     "sqlite.md": (
-        "SQLite Nedir\n\n"
-        "SQLite, sunucu gerektirmeyen, tek dosyadan oluşan serbest bir SQL "
-        "veritabanı motorudur. Yerel veri saklamak için idealdir çünkü ayrı "
-        "bir sunucu süreci gerekmez ve platformlar arası çalışır. "
-        "Ekstra dolgu metni ekleyerek parçanın minimum uzunluğa ulaşmasını "
-        "sağlıyoruz ki chunking mantığı düzgün bir parça oluştursun ve test "
-        "gerçekçi kalsın."
+        "What is SQLite\n\n"
+        "SQLite is a serverless, self-contained SQL database engine stored "
+        "in a single file. It is ideal for local storage because it needs "
+        "no separate server process and runs the same way across "
+        "platforms. This extra padding text ensures the chunk reaches the "
+        "minimum length so the chunking logic produces a proper chunk and "
+        "the test stays realistic."
     ),
     "foundry.md": (
-        "Foundry Local Nedir\n\n"
-        "Foundry Local, büyük dil modellerini kullanıcının kendi "
-        "bilgisayarında, internete ihtiyaç duymadan çalıştırmayı sağlayan "
-        "Microsoft'un yerel yapay zeka çözümüdür. Modelleri otomatik "
-        "indirir ve CPU veya NPU ile çalıştırır, bulut hesabı gerekmez."
+        "What is Foundry Local\n\n"
+        "Foundry Local is Microsoft's local AI solution that lets you run "
+        "large language models entirely on your own computer without "
+        "needing the internet. It automatically downloads models and runs "
+        "them on CPU or NPU, so no cloud account is required."
     ),
 }
 
@@ -45,10 +45,10 @@ def test_ingest_and_answer_relevant_question():
         assert chunk_count > 0
 
         result = qa.answer_query(
-            "SQLite sunucu gerektirir mi?", provider, db_path=db_path
+            "Does SQLite require a server?", provider, db_path=db_path
         )
 
-        assert "bulamadım" not in result["answer"].lower()
+        assert "could not find" not in result["answer"].lower()
         assert result["sources"]
         assert result["sources"][0]["source"] == "sqlite.md"
 
@@ -61,7 +61,7 @@ def test_answer_falls_back_when_db_empty():
 
         db_module.init_db(db_path)
 
-        result = qa.answer_query("Alakasız bir soru?", provider, db_path=db_path)
+        result = qa.answer_query("An unrelated question?", provider, db_path=db_path)
 
-        assert "bulamadım" in result["answer"].lower()
+        assert "could not find" in result["answer"].lower()
         assert result["sources"] == []
