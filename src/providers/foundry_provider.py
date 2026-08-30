@@ -23,8 +23,12 @@ class FoundryProvider(Provider):
             else FoundryLocalManager(chat_model)
         )
 
-        self._embed_model_id = self._embed_manager.get_model_info(embedding_model).id
-        self._chat_model_id = self._chat_manager.get_model_info(chat_model).id
+        self._embed_model_id = self._embed_manager.get_model_info(
+            embedding_model, raise_on_not_found=True
+        ).id
+        self._chat_model_id = self._chat_manager.get_model_info(
+            chat_model, raise_on_not_found=True
+        ).id
 
         self._embed_client = openai.OpenAI(
             base_url=self._embed_manager.endpoint,

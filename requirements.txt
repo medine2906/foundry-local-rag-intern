@@ -1,4 +1,4 @@
-foundry-local-sdk>=1.2.0
+foundry-local-sdk==0.5.1
 openai>=1.0.0
 numpy>=1.24
 pytest>=7.4
