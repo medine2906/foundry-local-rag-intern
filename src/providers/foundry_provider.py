@@ -3,54 +3,50 @@ from src.providers.base import Provider
 
 class FoundryProvider(Provider):
     """Provides embedding and chat via the real Microsoft Foundry Local
-    runtime. The `foundry` service must be installed and running on the
-    machine (see README "Running with real Foundry Local").
+    runtime, using the official `foundry-local-sdk` (>=1.2, the
+    "control-plane" SDK generation matching current `foundry` CLI
+    releases). The `foundry` CLI must be installed and on PATH (see README
+    "Running with real Foundry Local").
 
-    Foundry Local exposes an OpenAI-compatible local HTTP endpoint; here we
-    use the official SDK's (`foundry-local-sdk`) FoundryLocalManager class to
-    locate that endpoint and talk to it with the `openai` client — the same
-    pattern used in Microsoft's "Build a RAG application" tutorial.
+    Flow: initialize a FoundryLocalManager singleton, look up each model
+    alias in the catalog, download/load it if needed, and get an
+    OpenAI-compatible chat/embedding client backed by the local runtime.
     """
 
+    _APP_NAME = "foundry-local-rag-intern"
+
     def __init__(self, embedding_model: str, chat_model: str):
-        from foundry_local import FoundryLocalManager
-        import openai
+        from foundry_local_sdk import Configuration, FoundryLocalManager
 
-        self._embed_manager = FoundryLocalManager(embedding_model)
-        self._chat_manager = (
-            self._embed_manager
-            if embedding_model == chat_model
-            else FoundryLocalManager(chat_model)
-        )
+        if FoundryLocalManager.instance is None:
+            FoundryLocalManager.initialize(Configuration(app_name=self._APP_NAME))
+        manager = FoundryLocalManager.instance
 
-        self._embed_model_id = self._embed_manager.get_model_info(
-            embedding_model, raise_on_not_found=True
-        ).id
-        self._chat_model_id = self._chat_manager.get_model_info(
-            chat_model, raise_on_not_found=True
-        ).id
+        self._embed_model = self._load_model(manager, embedding_model)
+        self._chat_model = self._load_model(manager, chat_model)
 
-        self._embed_client = openai.OpenAI(
-            base_url=self._embed_manager.endpoint,
-            api_key=self._embed_manager.api_key,
-        )
-        self._chat_client = openai.OpenAI(
-            base_url=self._chat_manager.endpoint,
-            api_key=self._chat_manager.api_key,
-        )
+        self._embed_client = self._embed_model.get_embedding_client()
+        self._chat_client = self._chat_model.get_chat_client()
+
+    @staticmethod
+    def _load_model(manager, alias: str):
+        model = manager.catalog.get_model(alias)
+        if model is None:
+            raise ValueError(f"Model '{alias}' was not found in the Foundry Local catalog.")
+        if not model.is_cached:
+            model.download()
+        model.load()
+        return model
 
     def embed(self, texts: list) -> list:
-        response = self._embed_client.embeddings.create(
-            model=self._embed_model_id, input=texts
-        )
+        response = self._embed_client.generate_embeddings(texts)
         return [item.embedding for item in response.data]
 
     def chat(self, system: str, user: str) -> str:
-        response = self._chat_client.chat.completions.create(
-            model=self._chat_model_id,
-            messages=[
+        completion = self._chat_client.complete_chat(
+            [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
-            ],
+            ]
         )
-        return response.choices[0].message.content
+        return completion.choices[0].message.content
